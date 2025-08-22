@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KUAS HR Quiz System</title>
+</head>
+<body>
+    <h1>Welcome to KUAS HR Quiz System!</h1>
+    <p id="status">Checking authentication status...</p>
+
+    <div id="loginSection">
+        <h2>管理者ログイン</h2>
+        <button id="googleLoginButton">Googleでログイン</button>
+
+        <h2>研修参加者（匿名）</h2>
+        <button id="anonymousLoginButton">アンケートを開始する</button>
+    </div>
+
+    <div id="adminSection" style="display:none;">
+        <h3>管理者メニュー</h3>
+        <p>ここに管理者のみがアクセスできるコンテンツを表示</p>
+    </div>
+
+    <button id="logoutButton" style="display:none;">ログアウト</button>
+
+    <!-- ★★★ この <script type="module"> タグが、このHTMLファイル内の唯一のJavaScriptスクリプトです ★★★ -->
+    <script type="module">
+        // Firebase SDKのインポート
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js'; 
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js';
+        // ★★★ ここから追加・修正する行 ★★★
+        import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js'; // Firestore SDKをインポート
+
+        // Firebaseの設定オブジェクト (authDomainは127.0.0.1 (ポートなし) で正しいです)
+        const firebaseConfig =  {
+          apiKey: "AIzaSyAsgEl9d9642Vqi1veC9P-8sItEyE5_o38",
+          authDomain: "127.0.0.1", // ★★★ ここは "127.0.0.1" (ポートなし) のまま ★★★
+          projectId: "kuas-hrquiz",
+          storageBucket: "kuas-hrquiz.firebasestorage.app",
+          messagingSenderId: "314823763826",
+          appId: "1:314823763826:web:e8e98fcebe2a23d5789feb",
+          measurementId: "G-8RWLQXB4RQ"
+        };
+
+        // Firebaseアプリと認証サービスを初期化
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app); 
+        const db = getFirestore(app); // Firestoreサービスを初期化 ★★★ この行を追加 ★★★
+
+        console.log("Firebase app initialized:", app);
+        console.log("Firebase Auth instance:", auth);      // 確認のためのログ ★★★ この行を追加 ★★★
+        console.log("Firebase Firestore instance:", db); // 確認のためのログ ★★★ この行を追加 ★★★
+        // ★★★ ここまで追加・修正する行 ★★★
+
+
+        // 初期ロード時のステータス表示を更新
+        document.getElementById('status').textContent = "Firebase is loaded successfully!"; 
+
+        // ユーザーのログイン状態を監視し、UIを更新
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // ユーザーがログインしている場合
+                console.log("User is signed in:", user.uid, user.isAnonymous ? "(Anonymous)" : "(Authenticated)");
+                document.getElementById('status').textContent = `Logged in as: ${user.isAnonymous ? 'Anonymous User' : user.displayName || user.email}`;
+                document.getElementById('logoutButton').style.display = 'block';
+                document.getElementById('loginSection').style.display = 'none';
+
+                if (!user.isAnonymous) {
+                    // 匿名ユーザーでなければ（管理者として認証済みなら）管理者セクションを表示
+                    document.getElementById('adminSection').style.display = 'block';
+                } else {
+                    document.getElementById('adminSection').style.display = 'none';
+                }
+
+            } else {
+                // ユーザーがログアウトしている場合
+                console.log("User is signed out.");
+                document.getElementById('status').textContent = "Not logged in.";
+                document.getElementById('logoutButton').style.display = 'none';
+                document.getElementById('loginSection').style.display = 'block';
+                document.getElementById('adminSection').style.display = 'none';
+            }
+        });
+
+        // 各ボタンのイベントリスナーと処理
+        // Googleログインボタン
+        document.getElementById('googleLoginButton').addEventListener('click', async () => {
+            const provider = new GoogleAuthProvider();
+            try {
+                await signInWithPopup(auth, provider);
+            } catch (error) {
+                console.error("Google login error:", error);
+                alert("Googleログインに失敗しました: " + error.message);
+            }
+        });
+
+        // 匿名ログインボタン
+        document.getElementById('anonymousLoginButton').addEventListener('click', async () => {
+            try {
+                await signInAnonymously(auth);
+            } catch (error) {
+                console.error("Anonymous login error:", error);
+                alert("匿名ログインに失敗しました: " + error.message);
+            }
+        });
+
+        // ログアウトボタン
+        document.getElementById('logoutButton').addEventListener('click', async () => {
+            try {
+                await signOut(auth);
+            } catch (error) {
+                console.error("Logout error:", error);
+                alert("ログアウトに失敗しました: " + error.message);
+            }
+        });
+    </script>
+</body>
+</html>
+
